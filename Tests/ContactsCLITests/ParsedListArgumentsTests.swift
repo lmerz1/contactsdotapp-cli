@@ -8,6 +8,7 @@ final class ParsedListArgumentsTests: XCTestCase {
         XCTAssertEqual(parsed.limit, nil)
         XCTAssertEqual(parsed.query?.text, nil)
         XCTAssertFalse(parsed.showID)
+        XCTAssertFalse(parsed.showAll)
         XCTAssertEqual(parsed.format, .text)
         XCTAssertEqual(parsed.sortBy, .displayName)
     }
@@ -18,6 +19,7 @@ final class ParsedListArgumentsTests: XCTestCase {
         XCTAssertTrue(parsed.showID)
         XCTAssertEqual(parsed.format, .json)
         XCTAssertEqual(parsed.limit, 5)
+        XCTAssertFalse(parsed.showAll)
         XCTAssertEqual(parsed.sortBy, .displayName)
     }
 
@@ -34,14 +36,16 @@ final class ParsedListArgumentsTests: XCTestCase {
         XCTAssertEqual(parsed?.limit, nil)
         XCTAssertEqual(parsed?.sortBy, .displayName)
         XCTAssertEqual(parsed?.showID, false)
+        XCTAssertEqual(parsed?.showAll, false)
     }
 
     func testSearchParsesShowIDAndLimit() throws {
-        let parsed = try ParsedSearchArguments(arguments: ["Ada", "--show-id", "--limit", "5"])
+        let parsed = try ParsedSearchArguments(arguments: ["Ada", "--show-id", "--show-all", "--limit", "5"])
 
         XCTAssertEqual(parsed.query, "Ada")
         XCTAssertEqual(parsed.limit, 5)
         XCTAssertTrue(parsed.showID)
+        XCTAssertTrue(parsed.showAll)
         XCTAssertEqual(parsed.sortBy, .displayName)
     }
 
@@ -65,5 +69,11 @@ final class ParsedListArgumentsTests: XCTestCase {
 
         XCTAssertEqual(parsed.query, "Ada")
         XCTAssertEqual(parsed.sortBy, .familyName)
+    }
+
+    func testListParsesShowAll() throws {
+        let parsed = try ParsedListArguments(arguments: ["--show-all"])
+
+        XCTAssertTrue(parsed.showAll)
     }
 }

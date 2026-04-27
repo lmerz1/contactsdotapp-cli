@@ -29,9 +29,9 @@ struct ContactsCLI {
             "Commands:",
             "  auth status",
             "  auth request",
-            "  list [--limit N] [--query TEXT] [--show-id] [--format json] [--sort-by FIELD]",
+            "  list [--limit N] [--query TEXT] [--show-id] [--show-all] [--format json] [--sort-by FIELD]",
             "  show <id>",
-            "  search <query> [--limit N] [--show-id] [--sort-by FIELD]",
+            "  search <query> [--limit N] [--show-id] [--show-all] [--sort-by FIELD]",
             "  export --format vcard|json|csv --output PATH [--query TEXT]",
             "  tui"
         ]
@@ -86,7 +86,7 @@ private struct CLI {
     private func runList(arguments: [String]) async throws {
         let parsed = try ParsedListArguments(arguments: arguments)
         let contacts = try await loadContacts(query: parsed.query)
-        try printList(contacts, limit: parsed.limit, sortBy: parsed.sortBy, showID: parsed.showID, format: parsed.format)
+        try printList(contacts, limit: parsed.limit, sortBy: parsed.sortBy, showID: parsed.showID, showAll: parsed.showAll, format: parsed.format)
     }
 
     private func runShow(arguments: [String]) async throws {
@@ -103,7 +103,7 @@ private struct CLI {
     private func runSearch(arguments: [String]) async throws {
         let parsed = try ParsedSearchArguments(arguments: arguments)
         let contacts = try await loadContacts(query: ContactQuery(text: parsed.query, limit: parsed.limit, sortBy: parsed.sortBy))
-        try printList(contacts, limit: parsed.limit, sortBy: parsed.sortBy, showID: parsed.showID, format: .text)
+        try printList(contacts, limit: parsed.limit, sortBy: parsed.sortBy, showID: parsed.showID, showAll: parsed.showAll, format: .text)
     }
 
     private func runExport(arguments: [String]) async throws {
@@ -140,7 +140,7 @@ private struct CLI {
         }
     }
 
-    private func printList(_ contacts: [ContactDetail], limit: Int?, sortBy: ContactSortField, showID: Bool, format: ListOutputFormat) throws {
+    private func printList(_ contacts: [ContactDetail], limit: Int?, sortBy: ContactSortField, showID: Bool, showAll: Bool, format: ListOutputFormat) throws {
         let output = ContactSearch.sort(contacts, by: sortBy, limit: limit)
         switch format {
         case .text:
@@ -149,7 +149,7 @@ private struct CLI {
                 if showID {
                     columns.append(contact.id.value)
                 }
-                columns.append(ContactFormatting.displayLine(for: contact))
+                columns.append(ContactFormatting.displayLine(for: contact, showAll: showAll))
                 return columns.joined(separator: " | ")
             }
             print(rows.joined(separator: "\n"))
@@ -165,6 +165,7 @@ struct ParsedListArguments {
     let query: ContactQuery?
     let limit: Int?
     let showID: Bool
+    let showAll: Bool
     let format: ListOutputFormat
     let sortBy: ContactSortField
 
@@ -174,6 +175,7 @@ struct ParsedListArguments {
         var limit: Int?
         var captureQuery = false
         var showID = false
+        var showAll = false
         var format = ListOutputFormat.text
         var sortBy = ContactSortField.displayName
 
@@ -191,6 +193,8 @@ struct ParsedListArguments {
                 }
             case "--show-id":
                 showID = true
+            case "--show-all":
+                showAll = true
             case "--sort-by":
                 if let value = remaining.first {
                     sortBy = try parseSortField(value, command: "list")
@@ -223,6 +227,7 @@ struct ParsedListArguments {
         self.query = ContactQuery(text: query, limit: limit, sortBy: sortBy)
         self.limit = limit
         self.showID = showID
+        self.showAll = showAll
         self.format = format
         self.sortBy = sortBy
     }
@@ -237,6 +242,7 @@ struct ParsedSearchArguments {
     let query: String?
     let limit: Int?
     let showID: Bool
+    let showAll: Bool
     let sortBy: ContactSortField
 
     init(arguments: [String]) throws {
@@ -244,6 +250,7 @@ struct ParsedSearchArguments {
         var queryParts: [String] = []
         var limit: Int?
         var showID = false
+        var showAll = false
         var sortBy = ContactSortField.displayName
 
         while let token = remaining.first {
@@ -256,6 +263,8 @@ struct ParsedSearchArguments {
                 }
             case "--show-id":
                 showID = true
+            case "--show-all":
+                showAll = true
             case "--sort-by":
                 if let value = remaining.first {
                     sortBy = try parseSortField(value, command: "search")
@@ -271,6 +280,7 @@ struct ParsedSearchArguments {
         self.query = queryParts.isEmpty ? nil : queryParts.joined(separator: " ")
         self.limit = limit
         self.showID = showID
+        self.showAll = showAll
         self.sortBy = sortBy
     }
 }

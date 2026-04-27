@@ -1,14 +1,27 @@
 import Foundation
 
 public enum ContactFormatting {
-    public static func displayLine(for contact: ContactDetail) -> String {
+    public static func displayLine(for contact: ContactDetail, showAll: Bool = false) -> String {
         var parts = [contact.displayName]
-        if let email = contact.primaryEmail, !email.isEmpty {
-            parts.append(email)
+        let emails = emailValues(for: contact)
+        let phones = phoneValues(for: contact)
+
+        if showAll {
+            if !emails.isEmpty {
+                parts.append(emails.joined(separator: "; "))
+            }
+            if !phones.isEmpty {
+                parts.append(phones.joined(separator: "; "))
+            }
+        } else {
+            if let email = emails.first {
+                parts.append(email)
+            }
+            if let phone = phones.first {
+                parts.append(phone)
+            }
         }
-        if let phone = contact.primaryPhone, !phone.isEmpty {
-            parts.append(phone)
-        }
+
         if let org = contact.organization, !org.isEmpty {
             parts.append(org)
         }
@@ -74,5 +87,41 @@ public enum ContactFormatting {
             return "\(label): \(value.value)"
         }
         return value.value
+    }
+
+    private static func emailValues(for contact: ContactDetail) -> [String] {
+        let values = contact.fields.compactMap { field -> String? in
+            if case .email(let value) = field {
+                return value.value
+            }
+            return nil
+        }
+        return deduplicated(values, fallback: contact.primaryEmail)
+    }
+
+    private static func phoneValues(for contact: ContactDetail) -> [String] {
+        let values = contact.fields.compactMap { field -> String? in
+            if case .phone(let value) = field {
+                return value.value
+            }
+            return nil
+        }
+        return deduplicated(values, fallback: contact.primaryPhone)
+    }
+
+    private static func deduplicated(_ values: [String], fallback: String?) -> [String] {
+        let source = values.isEmpty ? [fallback].compactMap { $0 } : values
+        var seen = Set<String>()
+        var ordered: [String] = []
+
+        for value in source {
+            let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, seen.insert(trimmed).inserted else {
+                continue
+            }
+            ordered.append(trimmed)
+        }
+
+        return ordered
     }
 }

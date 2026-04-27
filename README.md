@@ -36,11 +36,12 @@ architecture target, e.g. `./.build/arm64-apple-macosx/release/`.
 ```bash
 contacts list
 contacts list --show-id
+contacts list --show-all
 contacts list --format json
 contacts list --sort-by last-name
 contacts show <id>
 contacts search "Firstname"
-contacts search "Lastname" --show-id --sort-by last-name
+contacts search "Lastname" --show-id --show-all --sort-by last-name
 contacts export --format json --output contacts.json
 # contacts tui
 ```
@@ -51,4 +52,7 @@ contacts export --format json --output contacts.json
 - Might require Contacts permission (?)
 - Default `list` output hides macOS' internal contact identifiers;
   use `--show-id` or `--format json` when you need them
-- `list` and `search` support `--sort-by display-name|given-name|family-name|organization|email`
+- `--show-all` expands to display all email addresses and phone numbers
+  in `list` and `search`
+- `list` and `search` support
+  `--sort-by display-name|given-name|family-name|organization|email`
