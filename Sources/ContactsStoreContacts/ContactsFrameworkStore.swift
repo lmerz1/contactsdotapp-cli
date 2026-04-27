@@ -118,6 +118,8 @@ public final class ContactsFrameworkStore: ContactStore, @unchecked Sendable {
         let summary = ContactSummary(
             id: ContactID(contact.identifier),
             displayName: resolvedName,
+            givenName: givenName,
+            familyName: familyName,
             primaryEmail: emailAddresses.first.map { String($0.value) },
             primaryPhone: phoneNumbers.first?.value.stringValue,
             organization: organizationName,

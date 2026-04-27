@@ -27,4 +27,24 @@ final class ContactSearchTests: XCTestCase {
         let sorted = ContactSearch.sort(contacts)
         XCTAssertEqual(sorted.map(\.displayName), ["Alice", "Zoe"])
     }
+
+    func testSortByFamilyNameUsesNameComponents() {
+        let contacts = [
+            ContactDetail(summary: ContactSummary(id: "1", displayName: "Ada Lovelace", givenName: "Ada", familyName: "Lovelace"), fields: []),
+            ContactDetail(summary: ContactSummary(id: "2", displayName: "Grace Hopper", givenName: "Grace", familyName: "Hopper"), fields: [])
+        ]
+
+        let sorted = ContactSearch.sort(contacts, by: .familyName)
+        XCTAssertEqual(sorted.map(\.displayName), ["Grace Hopper", "Ada Lovelace"])
+    }
+
+    func testSortByOrganizationFallsBackToDisplayName() {
+        let contacts = [
+            ContactDetail(summary: ContactSummary(id: "2", displayName: "Zoe"), fields: []),
+            ContactDetail(summary: ContactSummary(id: "1", displayName: "Alice", organization: "Acme"), fields: [])
+        ]
+
+        let sorted = ContactSearch.sort(contacts, by: .organization)
+        XCTAssertEqual(sorted.map(\.displayName), ["Alice", "Zoe"])
+    }
 }

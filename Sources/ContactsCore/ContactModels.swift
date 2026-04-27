@@ -27,11 +27,21 @@ public enum ContactAuthorizationStatus: String, Codable, Sendable {
 public struct ContactQuery: Hashable, Codable, Sendable {
     public var text: String?
     public var limit: Int?
+    public var sortBy: ContactSortField
 
-    public init(text: String? = nil, limit: Int? = nil) {
+    public init(text: String? = nil, limit: Int? = nil, sortBy: ContactSortField = .displayName) {
         self.text = text?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == true ? nil : text
         self.limit = limit
+        self.sortBy = sortBy
     }
+}
+
+public enum ContactSortField: String, Codable, CaseIterable, Sendable {
+    case displayName
+    case givenName
+    case familyName
+    case organization
+    case email
 }
 
 public struct ContactLabeledValue: Hashable, Codable, Sendable {
@@ -65,6 +75,8 @@ public enum ContactField: Hashable, Codable, Sendable {
 public struct ContactSummary: Hashable, Codable, Sendable {
     public var id: ContactID
     public var displayName: String
+    public var givenName: String?
+    public var familyName: String?
     public var primaryEmail: String?
     public var primaryPhone: String?
     public var organization: String?
@@ -74,6 +86,8 @@ public struct ContactSummary: Hashable, Codable, Sendable {
     public init(
         id: ContactID,
         displayName: String,
+        givenName: String? = nil,
+        familyName: String? = nil,
         primaryEmail: String? = nil,
         primaryPhone: String? = nil,
         organization: String? = nil,
@@ -82,6 +96,8 @@ public struct ContactSummary: Hashable, Codable, Sendable {
     ) {
         self.id = id
         self.displayName = displayName
+        self.givenName = givenName
+        self.familyName = familyName
         self.primaryEmail = primaryEmail
         self.primaryPhone = primaryPhone
         self.organization = organization
@@ -109,6 +125,14 @@ public struct ContactDetail: Hashable, Codable, Sendable {
 
     public var primaryEmail: String? {
         summary.primaryEmail
+    }
+
+    public var givenName: String? {
+        summary.givenName
+    }
+
+    public var familyName: String? {
+        summary.familyName
     }
 
     public var primaryPhone: String? {

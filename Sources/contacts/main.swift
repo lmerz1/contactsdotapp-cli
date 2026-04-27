@@ -29,9 +29,9 @@ struct ContactsCLI {
             "Commands:",
             "  auth status",
             "  auth request",
-            "  list [--limit N] [--query TEXT] [--show-id] [--format json]",
+            "  list [--limit N] [--query TEXT] [--show-id] [--format json] [--sort-by FIELD]",
             "  show <id>",
-            "  search <query> [--limit N] [--show-id]",
+            "  search <query> [--limit N] [--show-id] [--sort-by FIELD]",
             "  export --format vcard|json|csv --output PATH [--query TEXT]",
             "  tui"
         ]
@@ -86,7 +86,7 @@ private struct CLI {
     private func runList(arguments: [String]) async throws {
         let parsed = try ParsedListArguments(arguments: arguments)
         let contacts = try await loadContacts(query: parsed.query)
-        try printList(contacts, limit: parsed.limit, showID: parsed.showID, format: parsed.format)
+        try printList(contacts, limit: parsed.limit, sortBy: parsed.sortBy, showID: parsed.showID, format: parsed.format)
     }
 
     private func runShow(arguments: [String]) async throws {
@@ -101,9 +101,9 @@ private struct CLI {
     }
 
     private func runSearch(arguments: [String]) async throws {
-        let parsed = ParsedSearchArguments(arguments: arguments)
-        let contacts = try await loadContacts(query: ContactQuery(text: parsed.query, limit: parsed.limit))
-        try printList(contacts, limit: parsed.limit, showID: parsed.showID, format: .text)
+        let parsed = try ParsedSearchArguments(arguments: arguments)
+        let contacts = try await loadContacts(query: ContactQuery(text: parsed.query, limit: parsed.limit, sortBy: parsed.sortBy))
+        try printList(contacts, limit: parsed.limit, sortBy: parsed.sortBy, showID: parsed.showID, format: .text)
     }
 
     private func runExport(arguments: [String]) async throws {
@@ -140,8 +140,8 @@ private struct CLI {
         }
     }
 
-    private func printList(_ contacts: [ContactDetail], limit: Int?, showID: Bool, format: ListOutputFormat) throws {
-        let output = ContactSearch.sort(contacts, limit: limit)
+    private func printList(_ contacts: [ContactDetail], limit: Int?, sortBy: ContactSortField, showID: Bool, format: ListOutputFormat) throws {
+        let output = ContactSearch.sort(contacts, by: sortBy, limit: limit)
         switch format {
         case .text:
             let rows = output.map { contact in
@@ -166,6 +166,7 @@ struct ParsedListArguments {
     let limit: Int?
     let showID: Bool
     let format: ListOutputFormat
+    let sortBy: ContactSortField
 
     init(arguments: [String]) throws {
         var remaining = arguments
@@ -174,6 +175,7 @@ struct ParsedListArguments {
         var captureQuery = false
         var showID = false
         var format = ListOutputFormat.text
+        var sortBy = ContactSortField.displayName
 
         while let token = remaining.first {
             remaining.removeFirst()
@@ -189,6 +191,13 @@ struct ParsedListArguments {
                 }
             case "--show-id":
                 showID = true
+            case "--sort-by":
+                if let value = remaining.first {
+                    sortBy = try parseSortField(value, command: "list")
+                    remaining.removeFirst()
+                } else {
+                    throw ContactError.invalidCommand("list requires a value after --sort-by")
+                }
             case "--format":
                 if let value = remaining.first {
                     switch value.lowercased() {
@@ -211,10 +220,11 @@ struct ParsedListArguments {
             }
         }
 
-        self.query = ContactQuery(text: query, limit: limit)
+        self.query = ContactQuery(text: query, limit: limit, sortBy: sortBy)
         self.limit = limit
         self.showID = showID
         self.format = format
+        self.sortBy = sortBy
     }
 }
 
@@ -223,16 +233,18 @@ enum ListOutputFormat: Equatable {
     case json
 }
 
-private struct ParsedSearchArguments {
+struct ParsedSearchArguments {
     let query: String?
     let limit: Int?
     let showID: Bool
+    let sortBy: ContactSortField
 
-    init(arguments: [String]) {
+    init(arguments: [String]) throws {
         var remaining = arguments
         var queryParts: [String] = []
         var limit: Int?
         var showID = false
+        var sortBy = ContactSortField.displayName
 
         while let token = remaining.first {
             remaining.removeFirst()
@@ -244,6 +256,13 @@ private struct ParsedSearchArguments {
                 }
             case "--show-id":
                 showID = true
+            case "--sort-by":
+                if let value = remaining.first {
+                    sortBy = try parseSortField(value, command: "search")
+                    remaining.removeFirst()
+                } else {
+                    throw ContactError.invalidCommand("search requires a value after --sort-by")
+                }
             default:
                 queryParts.append(token)
             }
@@ -252,6 +271,24 @@ private struct ParsedSearchArguments {
         self.query = queryParts.isEmpty ? nil : queryParts.joined(separator: " ")
         self.limit = limit
         self.showID = showID
+        self.sortBy = sortBy
+    }
+}
+
+private func parseSortField(_ value: String, command: String) throws -> ContactSortField {
+    switch value.lowercased() {
+    case "display", "display-name", "name":
+        return .displayName
+    case "first", "first-name", "given", "given-name":
+        return .givenName
+    case "last", "last-name", "family", "family-name":
+        return .familyName
+    case "organization", "company":
+        return .organization
+    case "email":
+        return .email
+    default:
+        throw ContactError.invalidCommand("\(command) supports --sort-by display-name|given-name|family-name|organization|email")
     }
 }
 

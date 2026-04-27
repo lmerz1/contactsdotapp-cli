@@ -37,14 +37,18 @@ architecture target, e.g. `./.build/arm64-apple-macosx/release/`.
 contacts list
 contacts list --show-id
 contacts list --format json
+contacts list --sort-by last-name
 contacts show <id>
-contacts search "Ada"
+contacts search "Firstname"
+contacts search "Lastname" --show-id --sort-by last-name
 contacts export --format json --output contacts.json
-contacts tui
+# contacts tui
 ```
 
 ## Notes
 
 - macOS-only (duh)
 - Might require Contacts permission (?)
-- Default `list` output hides internal contact identifiers; use `--show-id` or `--format json` when you need them
+- Default `list` output hides macOS' internal contact identifiers;
+  use `--show-id` or `--format json` when you need them
+- `list` and `search` support `--sort-by display-name|given-name|family-name|organization|email`
