@@ -31,7 +31,7 @@ struct ContactsCLI {
             "  auth request",
             "  list [--limit N] [--query TEXT] [--show-id] [--format json]",
             "  show <id>",
-            "  search <query> [--limit N]",
+            "  search <query> [--limit N] [--show-id]",
             "  export --format vcard|json|csv --output PATH [--query TEXT]",
             "  tui"
         ]
@@ -103,7 +103,7 @@ private struct CLI {
     private func runSearch(arguments: [String]) async throws {
         let parsed = ParsedSearchArguments(arguments: arguments)
         let contacts = try await loadContacts(query: ContactQuery(text: parsed.query, limit: parsed.limit))
-        try printList(contacts, limit: parsed.limit, showID: false, format: .text)
+        try printList(contacts, limit: parsed.limit, showID: parsed.showID, format: .text)
     }
 
     private func runExport(arguments: [String]) async throws {
@@ -226,11 +226,13 @@ enum ListOutputFormat: Equatable {
 private struct ParsedSearchArguments {
     let query: String?
     let limit: Int?
+    let showID: Bool
 
     init(arguments: [String]) {
         var remaining = arguments
         var queryParts: [String] = []
         var limit: Int?
+        var showID = false
 
         while let token = remaining.first {
             remaining.removeFirst()
@@ -240,6 +242,8 @@ private struct ParsedSearchArguments {
                     limit = Int(value)
                     remaining.removeFirst()
                 }
+            case "--show-id":
+                showID = true
             default:
                 queryParts.append(token)
             }
@@ -247,6 +251,7 @@ private struct ParsedSearchArguments {
 
         self.query = queryParts.isEmpty ? nil : queryParts.joined(separator: " ")
         self.limit = limit
+        self.showID = showID
     }
 }
 

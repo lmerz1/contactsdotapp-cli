@@ -24,4 +24,28 @@ final class ParsedListArgumentsTests: XCTestCase {
             XCTAssertEqual(error.localizedDescription, "list supports --format text|json")
         }
     }
+
+    func testSearchDefaultsToNoID() {
+        let parsed = ParsedSearchArguments(arguments: ["Ada"])
+
+        XCTAssertEqual(parsed.query, "Ada")
+        XCTAssertEqual(parsed.limit, nil)
+        XCTAssertFalse(parsed.showID)
+    }
+
+    func testSearchParsesShowIDAndLimit() {
+        let parsed = ParsedSearchArguments(arguments: ["Ada", "--show-id", "--limit", "5"])
+
+        XCTAssertEqual(parsed.query, "Ada")
+        XCTAssertEqual(parsed.limit, 5)
+        XCTAssertTrue(parsed.showID)
+    }
+
+    func testSearchParsesInterleavedFlagsAndMultiWordQuery() {
+        let parsed = ParsedSearchArguments(arguments: ["Ada", "--show-id", "Lovelace", "--limit", "5"])
+
+        XCTAssertEqual(parsed.query, "Ada Lovelace")
+        XCTAssertEqual(parsed.limit, 5)
+        XCTAssertTrue(parsed.showID)
+    }
 }
