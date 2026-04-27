@@ -1,0 +1,50 @@
+# contactsdotapp-cli
+
+CLI-first, TUI-second access to macOS' `Contacts.app` data.
+Read-only without any editing capabilities (at least for now), i.e. non-destructive!
+
+Currently implemented:
+
+- Browse contacts from the terminal
+- Inspect a contact by identifier
+- Search contacts
+- Export contacts as `json`, `csv`, or `vcard`
+- ~~Launch a basic terminal UI~~ not functional yet
+
+## Compile
+
+Debug build:
+
+```bash
+swift build
+# artifact will be in ./.build/debug/contacts
+```
+
+Production build:
+
+```bash
+swift build -c release
+# artifact will be in ./.build/release/contacts
+```
+
+The `debug` and `release` directories under `.build` are symlinks for your
+architecture target, e.g. `./.build/arm64-apple-macosx/release/`.
+
+
+## Run
+
+```bash
+contacts list
+contacts list --show-id
+contacts list --format json
+contacts show <id>
+contacts search "Ada"
+contacts export --format json --output contacts.json
+contacts tui
+```
+
+## Notes
+
+- macOS-only (duh)
+- Might require Contacts permission (?)
+- Default `list` output hides internal contact identifiers; use `--show-id` or `--format json` when you need them
